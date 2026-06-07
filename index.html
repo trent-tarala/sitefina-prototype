@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sitefina — Beautiful websites, by design</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0..1,0" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { inter: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+          colors: {
+            background: 'hsl(var(--background))',
+            foreground: 'hsl(var(--foreground))',
+            landing: {
+              surface: 'rgba(255,255,255,0.10)',
+              'surface-hover': 'rgba(255,255,255,0.16)',
+              border: 'rgba(255,255,255,0.10)',
+              'border-strong': 'rgba(255,255,255,0.20)',
+              text: 'rgba(255,255,255,0.80)',
+              'text-muted': 'rgba(255,255,255,0.60)',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    html { scroll-behavior: auto; }
+    body {
+      background-color: #08020e;
+      margin: 0;
+      min-height: 100vh;
+      color: white;
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      overflow-x: clip;
+    }
+
+    .landing-root {
+      --background: 0 0% 0%;
+      --foreground: 0 0% 98%;
+      --radius: 0.75rem;
+      background-color: hsl(var(--background));
+      color: hsl(var(--foreground));
+    }
+
+    .material-symbols-outlined {
+      font-family: 'Material Symbols Outlined';
+      font-weight: normal;
+      font-style: normal;
+      line-height: 1;
+      letter-spacing: normal;
+      text-transform: none;
+      white-space: nowrap;
+      direction: ltr;
+      -webkit-font-feature-settings: 'liga';
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Liquid glass utility */
+    .liquid-glass {
+      background: rgba(255, 255, 255, 0.01);
+      background-blend-mode: luminosity;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      border: none;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1);
+      position: relative;
+      overflow: hidden;
+    }
+    .liquid-glass::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1.4px;
+      background: linear-gradient(180deg,
+        rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.15) 20%,
+        rgba(255, 255, 255, 0) 40%, rgba(255, 255, 255, 0) 60%,
+        rgba(255, 255, 255, 0.15) 80%, rgba(255, 255, 255, 0.45) 100%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    .scrollbar-hide::-webkit-scrollbar { display: none; }
+
+    section[id] { scroll-margin-top: 84px; }
+
+    /* Sticky stack — each panel sticks; the next scrolls over it */
+    .stack-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      position: relative;
+      z-index: 40;
+    }
+    .stack-item {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 100vh;
+      min-height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+    }
+    .stack-item:nth-child(1) { z-index: 10; }
+    .stack-item:nth-child(2) { z-index: 20; }
+    .stack-item:nth-child(3) { z-index: 30; }
+
+    /* AnimatedText: text slides up on hover, replacement enters from below */
+    .am-wrap { position: relative; display: inline-flex; overflow: hidden; line-height: 1; vertical-align: bottom; }
+    .am-top, .am-bottom { display: inline-block; white-space: nowrap; transition: transform 0.2s ease-in-out; }
+    .am-bottom { position: absolute; left: 0; top: 0; transform: translateY(40px); }
+    .am-wrap:hover .am-top { transform: translateY(-40px); }
+    .am-wrap:hover .am-bottom { transform: translateY(0); }
+  </style>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/framer-motion@10.18.0/dist/framer-motion.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel" data-presets="react">
+/* global React */
+const { useState, useRef, useEffect } = React;
+const FM = window.Motion || window.framerMotion || {};
+const { motion, useScroll, useTransform, useReducedMotion } = FM;
+
+/* ---------- Material Symbols icon ---------- */
+const MIcon = ({ name, size = 16, className = '', filled = false, weight = 400, style }) => (
+  <span
+    aria-hidden
+    className={`material-symbols-outlined select-none leading-none inline-flex items-center justify-center ${className}`}
+    style={{
+      fontSize: size,
+      width: size,
+      height: size,
+      fontVariationSettings: `'FILL' ${filled ? 1 : 0}, 'wght' ${weight}, 'GRAD' 0, 'opsz' ${Math.min(48, Math.max(20, size))}`,
+      ...style,
+    }}
+  >
+    {name}
+  </span>
+);
+
+/* ---------- lucide-style icons (ISC-licensed glyph paths) ---------- */
+const svgBase = (size) => ({
+  width: size,
+  height: size,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+});
+const Globe = ({ size = 16, className = '' }) => (
+  <svg {...svgBase(size)} className={className}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+    <path d="M2 12h20" />
+  </svg>
+);
+const ArrowRight = ({ size = 16, className = '' }) => (
+  <svg {...svgBase(size)} className={className}>
+    <path d="M5 12h14" />
+    <path d="m12 5 7 7-7 7" />
+  </svg>
+);
+const Instagram = ({ size = 16, className = '' }) => (
+  <svg {...svgBase(size)} className={className}>
+    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+  </svg>
+);
+const Twitter = ({ size = 16, className = '' }) => (
+  <svg {...svgBase(size)} className={className}>
+    <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z" />
+  </svg>
+);
+
+/* ---------- AnimatedText: slides up on hover, replacement enters from below (pure CSS) ---------- */
+const AnimatedText = ({ children, className = '' }) => (
+  <span className={`am-wrap ${className}`}>
+    <span className="am-top">{children}</span>
+    <span className="am-bottom" aria-hidden>{children}</span>
+  </span>
+);
+
+/* ---------- FadeUp: scroll-reveal (manual viewport check — robust to anchor jumps) ---------- */
+const FadeUp = ({ children, delay = 0, duration = 0.6, y = 24, className = '' }) => {
+  const reduce = useReducedMotion();
+  const ref = useRef(null);
+  const [shown, setShown] = useState(false);
+
+  useEffect(() => {
+    if (reduce) { setShown(true); return; }
+    const el = ref.current;
+    if (!el) return;
+    let done = false;
+    const check = () => {
+      if (done) return;
+      const vh = window.innerHeight || document.documentElement.clientHeight;
+      const r = el.getBoundingClientRect();
+      if (r.top < vh * 0.9 && r.bottom > 0) {
+        done = true;
+        setShown(true);
+        window.removeEventListener('scroll', check);
+        window.removeEventListener('resize', check);
+      }
+    };
+    check();
+    if (!done) {
+      window.addEventListener('scroll', check, { passive: true });
+      window.addEventListener('resize', check);
+    }
+    return () => {
+      window.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+    };
+  }, [reduce]);
+
+  if (reduce) return <div className={className}>{children}</div>;
+  return (
+    <motion.div
+      ref={ref}
+      className={className}
+      initial={{ opacity: 0, y }}
+      animate={shown ? { opacity: 1, y: 0 } : { opacity: 0, y }}
+      transition={{ duration, delay, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {children}
+    </motion.div>
+  );
+};
+
+/* ---------- Buttons ---------- */
+const PrimaryButton = ({ children, as = 'a', href = '#', onClick }) => {
+  const cls =
+    'inline-flex items-center justify-center rounded-full bg-white/80 hover:bg-white text-black leading-none transition-colors h-12 px-9 text-sm font-medium';
+  if (as === 'button') {
+    return (
+      <button type="button" className={cls} onClick={onClick}>
+        <AnimatedText>{children}</AnimatedText>
+      </button>
+    );
+  }
+  return (
+    <a href={href} className={cls} onClick={onClick}>
+      <AnimatedText>{children}</AnimatedText>
+    </a>
+  );
+};
+
+const SecondaryButton = ({ children, href = '#', onClick }) => (
+  <a
+    href={href}
+    onClick={onClick}
+    className="inline-flex items-center justify-center rounded-full bg-landing-surface hover:bg-landing-surface-hover border border-landing-border text-foreground backdrop-blur-[2.5px] font-medium leading-none h-8 px-4 text-sm transition-colors"
+  >
+    <AnimatedText>{children}</AnimatedText>
+  </a>
+);
+
+const HeroBadge = ({ children }) => (
+  <div className="inline-flex items-center justify-center rounded-full bg-landing-surface border border-landing-border px-4 h-7 text-sm text-landing-text">
+    {children}
+  </div>
+);
+
+Object.assign(window, {
+  MIcon, Globe, ArrowRight, Instagram, Twitter,
+  AnimatedText, FadeUp, PrimaryButton, SecondaryButton, HeroBadge,
+});
+
+</script>
+  <script type="text/babel" data-presets="react">
+/* global React, MIcon, FadeUp, Globe, ArrowRight, Instagram, Twitter */
+const { useState: useStateDash, useRef: useRefDash, useEffect: useEffectDash } = React;
+
+const DASHBOARD_VIDEO =
+  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260328_115001_bcdaa3b4-03de-47e7-ad63-ae3e392c32d4.mp4';
+
+/* ---------- ChatPanel ---------- */
+const SEED_MESSAGES = [
+  {
+    role: 'assistant',
+    text: "Welcome to the Vibe Design course! I'll guide you through building stunning websites with AI. What would you like to learn first?",
+  },
+  {
+    role: 'user',
+    text: 'I want to learn how to build a hero section with a cinematic video background using AI.',
+  },
+  {
+    role: 'assistant',
+    text: "Great choice! In this course, you'll learn how to create full-screen looping videos, liquid glass nav bars, email signups, and manifesto buttons — all with AI assistance. Let's dive in!",
+  },
+];
+
+const ChatPanel = ({ animateMessagesIn = false }) => {
+  const [messages, setMessages] = useStateDash(SEED_MESSAGES);
+  const [draft, setDraft] = useStateDash('');
+  const listRef = useRefDash(null);
+
+  const scrollToBottom = () => {
+    const el = listRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+  };
+
+  const send = () => {
+    const text = draft.trim();
+    if (!text) return;
+    setMessages((prev) => [
+      ...prev,
+      { role: 'user', text },
+      {
+        role: 'assistant',
+        text: "Love it — that's exactly what we cover. Follow along in the lesson and you'll have it shipped in minutes.",
+      },
+    ]);
+    setDraft('');
+  };
+
+  useEffectDash(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  const onKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      send();
+    }
+  };
+
+  return (
+    <div
+      className="flex h-full flex-col overflow-hidden rounded-2xl border border-white/10"
+      style={{
+        background: 'rgba(8,8,10,0.6)',
+        backdropFilter: 'blur(24px)',
+        WebkitBackdropFilter: 'blur(24px)',
+      }}
+    >
+      {/* Header */}
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-white/5">
+        <div className="w-7 h-7 rounded-full bg-white/5 flex items-center justify-center">
+          <MIcon name="auto_awesome" size={14} className="text-white/80" />
+        </div>
+        <div className="flex flex-col">
+          <span className="text-sm font-medium text-white">Vibe Design course</span>
+          <span className="text-[11px] text-white/40">Learn how to build website with AI</span>
+        </div>
+      </div>
+
+      {/* Messages */}
+      <div ref={listRef} className="flex-1 overflow-y-auto scrollbar-hide px-4 py-5 space-y-4">
+        {messages.map((m, i) => {
+          const row = (
+            <div className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <div
+                className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                  m.role === 'user'
+                    ? 'bg-white/15 text-white/90'
+                    : 'bg-white/5 text-white/70 border border-white/5'
+                }`}
+              >
+                {m.text}
+              </div>
+            </div>
+          );
+          return animateMessagesIn && i < SEED_MESSAGES.length ? (
+            <FadeUp key={i} delay={i * 0.12} y={16}>
+              {row}
+            </FadeUp>
+          ) : (
+            <div key={i}>{row}</div>
+          );
+        })}
+      </div>
+
+      {/* Input */}
+      <div className="p-3 border-t border-white/5">
+        <div className="liquid-glass rounded-2xl flex items-end gap-2 p-2">
+          <textarea
+            rows={1}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder="Ask about the course..."
+            className="flex-1 resize-none bg-transparent px-3 py-2 text-sm text-white placeholder:text-white/40 focus:outline-none max-h-32"
+          />
+          <button
+            type="button"
+            onClick={send}
+            className="bg-white text-black rounded-xl p-2 hover:bg-white/90 transition-colors"
+          >
+            <MIcon name="arrow_upward" size={16} className="text-black" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ---------- LivePreviewHero ---------- */
+const LivePreviewHero = () => {
+  const videoRef = useRefDash(null);
+  const [vidOpacity, setVidOpacity] = useStateDash(0);
+  const fadingOutRef = useRefDash(false);
+
+  useEffectDash(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const fadeIn = () => {
+      fadingOutRef.current = false;
+      setVidOpacity(1);
+    };
+    const onLoaded = () => {
+      const playing = video.play();
+      if (playing && playing.catch) playing.catch(() => {});
+      fadeIn();
+    };
+    const onPlaying = () => {
+      if (!fadingOutRef.current) fadeIn();
+    };
+    const onTimeUpdate = () => {
+      if (!video.duration) return;
+      if (video.duration - video.currentTime < 0.55 && !fadingOutRef.current) {
+        fadingOutRef.current = true;
+        setVidOpacity(0);
+      }
+    };
+    const onEnded = () => {
+      setVidOpacity(0);
+      setTimeout(() => {
+        video.currentTime = 0;
+        const p = video.play();
+        if (p && p.catch) p.catch(() => {});
+        fadingOutRef.current = false;
+        setVidOpacity(1);
+      }, 100);
+    };
+
+    video.addEventListener('loadeddata', onLoaded);
+    video.addEventListener('playing', onPlaying);
+    video.addEventListener('timeupdate', onTimeUpdate);
+    video.addEventListener('ended', onEnded);
+    if (video.readyState >= 2) onLoaded();
+
+    return () => {
+      video.removeEventListener('loadeddata', onLoaded);
+      video.removeEventListener('playing', onPlaying);
+      video.removeEventListener('timeupdate', onTimeUpdate);
+      video.removeEventListener('ended', onEnded);
+    };
+  }, []);
+
+  return (
+    <div className="relative w-full h-full min-h-[500px] overflow-hidden rounded-2xl bg-black">
+      <video
+        ref={videoRef}
+        src={DASHBOARD_VIDEO}
+        muted
+        autoPlay
+        playsInline
+        preload="auto"
+        className="absolute inset-0 w-full h-full object-cover translate-y-[17%]"
+        style={{ opacity: vidOpacity, transition: 'opacity 0.5s linear' }}
+      />
+
+      <div className="relative z-10 flex flex-col min-h-full h-full">
+        {/* mini nav */}
+        <div className="relative z-20 px-3 sm:px-4 py-3">
+          <div className="rounded-full px-2 sm:px-4 py-1.5 flex items-center justify-between max-w-5xl mx-auto">
+            <div className="flex items-center gap-3 sm:gap-5">
+              <div className="flex items-center gap-1.5">
+                <Globe size={14} className="text-white" />
+                <span className="text-white font-semibold text-xs sm:text-sm">Asme</span>
+              </div>
+              <div className="hidden md:flex items-center gap-5">
+                <a href="#" className="text-white/80 hover:text-white text-[11px] font-medium transition-colors">Features</a>
+                <a href="#" className="text-white/80 hover:text-white text-[11px] font-medium transition-colors">Pricing</a>
+                <a href="#" className="text-white/80 hover:text-white text-[11px] font-medium transition-colors">About</a>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 sm:gap-3">
+              <a href="#" className="text-white text-[11px] font-medium hidden sm:inline">Sign Up</a>
+              <a href="#" className="liquid-glass rounded-full px-3 sm:px-4 py-1 text-white text-[11px] font-medium">Login</a>
+            </div>
+          </div>
+        </div>
+
+        {/* hero block */}
+        <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-4 text-center -translate-y-[8%] sm:-translate-y-[15%]">
+          <h1
+            className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl text-white mb-4 sm:mb-5 tracking-tight whitespace-nowrap"
+            style={{ fontFamily: "'Instrument Serif', serif" }}
+          >
+            Built for the curious
+          </h1>
+
+          <div className="max-w-sm w-full space-y-3">
+            <div className="liquid-glass rounded-full pl-4 pr-1.5 py-1.5 flex items-center gap-2">
+              <input
+                type="email"
+                placeholder="Enter your email"
+                className="flex-1 bg-transparent text-white placeholder:text-white/40 text-xs focus:outline-none"
+              />
+              <button type="button" className="bg-white rounded-full p-1.5 text-black flex items-center justify-center">
+                <ArrowRight size={14} />
+              </button>
+            </div>
+            <p className="text-white/80 text-[11px] leading-relaxed px-2">
+              Stay updated with the latest news and insights. Subscribe to our newsletter today and never miss out on exciting updates.
+            </p>
+            <div className="flex justify-center">
+              <button
+                type="button"
+                className="liquid-glass rounded-full px-5 py-1.5 text-white text-[11px] font-medium hover:bg-white/5 transition-colors"
+              >
+                Manifesto
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* socials */}
+        <div className="relative z-10 flex justify-center gap-2 pb-4 sm:pb-6">
+          <button type="button" className="liquid-glass rounded-full p-2 text-white/80 hover:text-white hover:bg-white/5 transition-all">
+            <Instagram size={14} />
+          </button>
+          <button type="button" className="liquid-glass rounded-full p-2 text-white/80 hover:text-white hover:bg-white/5 transition-all">
+            <Twitter size={14} />
+          </button>
+          <button type="button" className="liquid-glass rounded-full p-2 text-white/80 hover:text-white hover:bg-white/5 transition-all">
+            <Globe size={14} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ---------- DashboardMock ---------- */
+const DashboardMock = () => (
+  <div className="liquid-glass w-full max-w-[1100px] aspect-[3/4] sm:aspect-[16/10] lg:aspect-[16/9] rounded-2xl mx-auto overflow-hidden p-2 sm:p-3">
+    <div className="grid h-full grid-cols-1 sm:grid-cols-[minmax(220px,320px)_1fr] gap-2 sm:gap-3">
+      <div className="min-h-0 hidden sm:block">
+        <ChatPanel animateMessagesIn />
+      </div>
+      <div className="min-h-0">
+        <LivePreviewHero />
+      </div>
+    </div>
+  </div>
+);
+
+Object.assign(window, { ChatPanel, LivePreviewHero, DashboardMock });
+
+</script>
+  <script type="text/babel" data-presets="react">
+/* global React, MIcon, AnimatedText, FadeUp, HeroBadge, PrimaryButton, SecondaryButton, DashboardMock */
+const { useRef: useRefApp } = React;
+const FMApp = window.Motion || window.framerMotion || {};
+const { motion: motionApp, useScroll: useScrollApp, useTransform: useTransformApp } = FMApp;
+
+const HERO_VIDEO =
+  'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260521_014404_fadafdb1-4df6-4699-be9c-77d25f39a3d0.mp4';
+const GRASS_IMG =
+  'https://miptxtnhvjrkpmnjgdhk.supabase.co/storage/v1/object/public/training-assets/landing%2Fhero-bottom-bg.png';
+
+const STACK_SECTIONS = [
+  {
+    id: 'section-1',
+    video: 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260503_144509_89e2d612-8af2-45c3-90f4-4831bc60715d.mp4',
+    eyebrow: '01 — Craft',
+    title: 'Design that speaks before you do.',
+    body: 'Every detail is intentional — from typography to motion — so your brand feels unmistakably yours the moment someone lands.',
+  },
+  {
+    id: 'section-2',
+    video: 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260403_050628_c4e32401-fab4-4a27-b7a8-6e9291cd5959.mp4',
+    eyebrow: '02 — Build',
+    title: 'Built for brands that refuse to blend in.',
+    body: 'Custom code, smart automation, and AI where it actually helps — shipped fast without sacrificing the craft.',
+  },
+  {
+    id: 'section-3',
+    video: 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260319_055001_8e16d972-3b2b-441c-86ad-2901a54682f9.mp4',
+    eyebrow: '03 — Launch',
+    title: 'Your corner of the internet, ready.',
+    body: 'From first sketch to live site — we handle the hard parts so you can focus on what you do best.',
+  },
+];
+
+/* ---------- Navbar ---------- */
+const Navbar = () => (
+  <nav className="fixed top-0 left-0 right-0 z-50 w-full bg-transparent">
+    <div className="mx-auto flex h-16 max-w-[1080px] items-center justify-between px-6 lg:px-0">
+      <a href="/" className="flex items-center gap-2 text-foreground">
+        <MIcon name="rocket_launch" size={20} />
+        <span className="text-base font-semibold tracking-tight">Sitefina</span>
+      </a>
+      <div className="flex items-center gap-5">
+        <a href="/auth" className="text-sm text-landing-text hover:text-foreground transition-colors">
+          <AnimatedText>Login</AnimatedText>
+        </a>
+        <SecondaryButton href="#">Get started</SecondaryButton>
+      </div>
+    </div>
+  </nav>
+);
+
+/* ---------- Hero ---------- */
+const Hero = () => {
+  const sectionRef = useRefApp(null);
+  const { scrollYProgress } = useScrollApp({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  });
+  const dashboardY = useTransformApp(scrollYProgress, [0, 1], ['0%', '-25%']);
+  const grassY = useTransformApp(scrollYProgress, [0, 1], ['0%', '20%']);
+  const contentY = useTransformApp(scrollYProgress, [0, 1], ['0%', '-60%']);
+  const contentOpacity = useTransformApp(scrollYProgress, [0, 0.6], [1, 0]);
+
+  return (
+    <section ref={sectionRef} id="hero" className="relative w-full min-h-screen overflow-hidden">
+      {/* 1) background video */}
+      <video
+        key="bgvid"
+        src={HERO_VIDEO}
+        autoPlay
+        muted
+        loop
+        playsInline
+        className="absolute inset-0 w-full h-full object-cover z-0"
+      />
+
+      {/* 2) centered copy + CTA */}
+      <motionApp.div
+        key="content"
+        style={{ y: contentY, opacity: contentOpacity }}
+        className="relative z-20 flex flex-col items-center text-center px-4 sm:px-6 pt-28 sm:pt-36 md:pt-44 max-w-[980px] mx-auto"
+      >
+        <FadeUp key="badge" delay={0}>
+          <HeroBadge>Welcome to Sitefina</HeroBadge>
+        </FadeUp>
+        <FadeUp key="h1" delay={0.1}>
+          <h1 className="mt-8 text-foreground text-[38px] sm:text-[52px] md:text-[64px] leading-[1.05] tracking-[-0.03em] max-w-[960px]">
+            The internet was designed to be a beautiful place.
+          </h1>
+        </FadeUp>
+        <FadeUp key="p" delay={0.2}>
+          <p className="mt-6 text-landing-text text-base sm:text-lg leading-[1.5] max-w-[520px]">
+            Your business should follow the same philosophy.
+          </p>
+        </FadeUp>
+        <FadeUp key="cta" delay={0.3} className="mt-10">
+          <PrimaryButton as="button">Get Started</PrimaryButton>
+        </FadeUp>
+      </motionApp.div>
+
+      {/* 3) dashboard mock */}
+      <motionApp.div key="dash" style={{ y: dashboardY }} className="relative z-10 mt-8 sm:mt-10 md:mt-12 px-4 sm:px-6">
+        <DashboardMock />
+      </motionApp.div>
+
+      {/* 4) foreground grass */}
+      <motionApp.img
+        key="grass"
+        src={GRASS_IMG}
+        alt=""
+        aria-hidden
+        style={{ y: grassY }}
+        className="pointer-events-none select-none absolute left-0 right-0 bottom-[-40px] sm:bottom-[-100px] lg:bottom-[-220px] w-full z-30 object-cover"
+      />
+    </section>
+  );
+};
+
+/* ---------- Stack panel ---------- */
+const StackPanel = ({ section }) => {
+  const isSection1 = section.id === 'section-1';
+  return (
+  <li className="stack-item">
+    <section id={section.id} className="relative w-full h-full">
+      <video
+        src={section.video}
+        autoPlay
+        muted
+        loop
+        playsInline
+        className={
+          isSection1
+            ? 'absolute min-w-full min-h-full top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 object-cover'
+            : 'absolute inset-0 w-full h-full object-cover'
+        }
+      />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/25 to-black/60" />
+      <div className="relative z-10 flex h-full flex-col items-center justify-center text-center px-6 sm:px-8 max-w-[720px] mx-auto">
+        <FadeUp>
+          <p className="text-[12px] uppercase tracking-[0.22em] text-white/45 mb-6">{section.eyebrow}</p>
+        </FadeUp>
+        <FadeUp delay={0.08}>
+          <h2 className="text-[32px] sm:text-[44px] md:text-[52px] leading-[1.08] tracking-[-0.03em] text-foreground">
+            {section.title}
+          </h2>
+        </FadeUp>
+        <FadeUp delay={0.16}>
+          <p className="mt-6 text-landing-text text-base sm:text-lg leading-[1.6] max-w-[520px]">
+            {section.body}
+          </p>
+        </FadeUp>
+      </div>
+    </section>
+  </li>
+  );
+};
+
+const StackSections = () => (
+  <ul className="stack-list">
+    {STACK_SECTIONS.map((section) => (
+      <StackPanel key={section.id} section={section} />
+    ))}
+  </ul>
+);
+
+/* ---------- Page ---------- */
+const Page = () => (
+  <div className="landing-root font-inter min-h-screen relative">
+    <Navbar />
+    <Hero />
+    <StackSections />
+  </div>
+);
+
+ReactDOM.createRoot(document.getElementById('root')).render(<Page />);
+
+</script>
+</body>
+</html>
